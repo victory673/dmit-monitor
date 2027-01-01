@@ -26,11 +26,12 @@ jobs:
           git config user.name github-actions
           git config user.email actions@github.com
           for i in $(seq 1 64); do
+            git fetch origin main || true
+            git reset --hard origin/main || true
             python3 monitor.py || true
             git add state.json || true
             git diff --cached --quiet || git commit -m "update state" || true
-            git pull --rebase --autostash origin main || git rebase --abort || true
-            git push || true
+            git push origin main || true
             sleep 300
           done
 
