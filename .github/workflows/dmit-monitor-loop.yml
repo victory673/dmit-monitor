@@ -1,0 +1,46 @@
+name: dmit-monitor-loop
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: dmit-monitor-loop
+  cancel-in-progress: false
+
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 循环检查（每 5 分钟一轮，约 5.5 小时）
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          for i in $(seq 1 64); do
+            python3 monitor.py || true
+            git add state.json || true
+            git diff --cached --quiet || git commit -m "update state" || true
+            git pull --rebase --autostash origin main || git rebase --abort || true
+            git push || true
+            sleep 300
+          done
+
+      - name: 续下一轮
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -d '{"ref":"main"}' \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/dmit-monitor-loop.yml/dispatches"
