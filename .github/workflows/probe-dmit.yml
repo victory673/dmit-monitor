@@ -1,0 +1,18 @@
+name: probe-dmit
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe
+        run: |
+          echo '--- HEADERS ---'
+          curl -sS -o /tmp/cart.html -D - -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36' https://www.dmit.io/cart.php | head -30
+          echo "--- SIZE $(wc -c < /tmp/cart.html) ---"
+          head -c 600 /tmp/cart.html
+          echo
+          echo '--- STOCK KW ---'
+          grep -o -i -m 10 'out of stock\|outofstock\|sold out\|库存' /tmp/cart.html || echo 'none'
