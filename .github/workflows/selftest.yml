@@ -21,4 +21,9 @@ jobs:
         if: ${{ inputs.n == '0' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run selftest.yml --ref main -f n=1
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/selftest.yml/dispatches" \
+            -d '{"ref":"main","inputs":{"n":"1"}}'
