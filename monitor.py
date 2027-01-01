@@ -6,7 +6,7 @@ from datetime import datetime, timezone, timedelta
 
 URL = "https://cuddy.beer/inventory/"
 UA = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/120 Safari/537.36"
-NAME = "MINI · Hong Kong · Premium · AN5"     # temp email+telegram test
+NAME = "TINY · Los Angeles · Premium · AS3"     # LAX.AS3.Pro.TINY
 STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state.json")
 BJ = timezone(timedelta(hours=8))
 
