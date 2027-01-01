@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # DMIT LAX.AS3.Pro.TINY 库存监控（GitHub Actions 云端版）
-# 状态保存在 state.json（提交回仓库），有货时发 Telegram
+# 状态保存在 state.json（提交回仓库），有货时发 Telegram + QQ 邮箱
 import re, json, os, sys, urllib.request, urllib.parse
 from datetime import datetime, timezone, timedelta
 
@@ -42,6 +42,35 @@ def send_telegram(text):
     with urllib.request.urlopen(req, timeout=30) as r:
         print("telegram:", r.status)
 
+def send_email(text):
+    auth = os.environ.get("QQ_SMTP_AUTH", "")
+    to = os.environ.get("QQ_MAIL_TO", "")
+    user = os.environ.get("QQ_SMTP_USER", to)
+    if not auth or not to:
+        print("[warn] 未配置 QQ_SMTP_AUTH / QQ_MAIL_TO，跳过邮件")
+        return
+    import smtplib
+    from email.mime.text import MIMEText
+    from email.header import Header
+    msg = MIMEText(text, "plain", "utf-8")
+    msg["Subject"] = Header("DMIT 库存提醒", "utf-8")
+    msg["From"] = user
+    msg["To"] = to
+    with smtplib.SMTP_SSL("smtp.qq.com", 465, timeout=30) as s:
+        s.login(user, auth)
+        s.sendmail(user, [to], msg.as_string())
+    print("email sent")
+
+def notify(text):
+    try:
+        send_telegram(text)
+    except Exception as e:
+        print("[warn] telegram failed:", e)
+    try:
+        send_email(text)
+    except Exception as e:
+        print("[warn] email failed:", e)
+
 def load():
     try:
         return json.load(open(STATE))
@@ -61,14 +90,14 @@ def main():
     prev = st.get("stock")
     in_stock = cur["stock"] == "有货"
     if in_stock and prev != "有货":
-        send_telegram(f"DMIT 补货！LAX.AS3.Pro.TINY 有货\n{cur['price']}（核验 {cur['checked']}）\nhttps://www.dmit.io/cart.php")
+        notify(f"DMIT 补货！LAX.AS3.Pro.TINY 有货\n{cur['price']}（核验 {cur['checked']}）\nhttps://www.dmit.io/cart.php")
         print("IN STOCK -> notify")
     elif not in_stock and prev == "有货":
         print("sold out")
     # 每天 10:00 左右（5 分钟一次，肯定能撞上一次）发一次心跳
     today = now.strftime("%Y-%m-%d")
     if now.hour == 10 and st.get("heartbeat_day") != today and not in_stock:
-        send_telegram(f"DMIT 监控心跳：今天还没有补货（{now.strftime('%m-%d')}）\nLAX.AS3.Pro.TINY 仍是{cur['stock']}，核验 {cur['checked']}")
+        notify(f"DMIT 监控心跳：今天还没有补货（{now.strftime('%m-%d')}）\nLAX.AS3.Pro.TINY 仍是{cur['stock']}，核验 {cur['checked']}")
         print("heartbeat sent")
     st = {"stock": cur["stock"], "checked": cur["checked"], "price": cur["price"],
           "at": now.strftime("%Y-%m-%d %H:%M:%S"),
