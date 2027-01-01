@@ -18,6 +18,9 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          QQ_SMTP_AUTH: ${{ secrets.QQ_SMTP_AUTH }}
+          QQ_MAIL_TO: ${{ secrets.QQ_MAIL_TO }}
+          QQ_SMTP_USER: ${{ secrets.QQ_SMTP_USER }}
         run: python3 monitor.py
 
       - name: 提交状态
